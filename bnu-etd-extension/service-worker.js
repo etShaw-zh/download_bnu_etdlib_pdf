@@ -1,3 +1,5 @@
+import './etd-url.js';
+
 const DOWNLOAD_MESSAGE = 'download-pdf';
 let readerQueue = Promise.resolve();
 
@@ -40,17 +42,21 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 async function handleReaderMessage(message, sender) {
   const tabId = sender.tab?.id;
   if (typeof tabId !== 'number') throw new Error('无法识别论文标签页');
-  const url = new URL(sender.tab.url);
-  if (url.origin !== 'https://etdlib.bnu.edu.cn') throw new Error('不支持的页面');
+  // After history.pushState the document URL can still point to /home.
+  const url = new URL(sender.tab.url || sender.url);
+  const page = CrowEtd.page(url);
+  if (!page) throw new Error('不支持的页面');
   const pendingKey = id => `pending-reader:${id}`;
   const readerKey = `reader-metadata:${tabId}`;
   if (message.type === 'prepare-reader') {
-    if (url.pathname !== '/detail' || !message.metadata?.title) throw new Error('未找到论文详情信息');
+    if (page.path !== '/detail' || !message.metadata?.title) throw new Error('未找到论文详情信息');
     const previous = (await chrome.storage.session.get(pendingKey(tabId)))[pendingKey(tabId)];
-    const continueRequest = previous?.expires > Date.now() && previous.metadata.title === message.metadata.title &&
+    const continueRequest = previous?.base === page.base && previous.expires > Date.now() &&
+      previous.metadata.title === message.metadata.title &&
       previous.metadata.author === (message.metadata.author || '') && previous.autoStart;
     await chrome.storage.session.set({
       [pendingKey(tabId)]: {
+        base: page.base,
         metadata: { title: message.metadata.title, author: message.metadata.author || '' },
         requestId: crypto.randomUUID(),
         autoStart: Boolean(message.autoStart || continueRequest), expires: Date.now() + 120000
@@ -58,12 +64,15 @@ async function handleReaderMessage(message, sender) {
     });
     return { ok: true };
   }
-  if (!/^\/read\/pdfindex[^/]*\.jsp$/.test(url.pathname)) throw new Error('当前页面不是论文阅读器');
+  if (!page.isReader) throw new Error('当前页面不是论文阅读器');
+  // Tab events can omit WebVPN URLs without site-wide host permissions.
+  // The browser supplies the content script's document URL on reader-ready.
+  await bindReaderCandidate(tabId, url.href);
   const bound = (await chrome.storage.session.get(readerKey))[readerKey];
   const keys = [`opened-reader:${tabId}`, pendingKey(tabId)];
   for (const key of keys) {
     const pending = (await chrome.storage.session.get(key))[key];
-    if (!pending) continue;
+    if (!pending || pending.base !== page.base) continue;
     await chrome.storage.session.remove(key);
     if (pending.expires < Date.now()) continue;
     await chrome.storage.session.set({ [readerKey]: { metadata: pending.metadata, url: url.href } });
@@ -102,8 +111,9 @@ async function bindReaderCandidate(tabId, value) {
   // A newly created tab can initially report about:blank before /loading.
   if (url.href === 'about:blank') return;
   await chrome.storage.session.remove(key);
-  if (url.origin !== 'https://etdlib.bnu.edu.cn' ||
-      !(url.pathname === '/loading' || /^\/read\/pdfindex[^/]*\.jsp$/.test(url.pathname)) ||
+  const page = CrowEtd.page(url);
+  if (!page || page.base !== candidate.pending.base ||
+      !(page.path === '/loading' || page.isReader) ||
       candidate.pending.expires < Date.now()) return;
   await chrome.storage.session.set({ [`opened-reader:${tabId}`]: candidate.pending });
   const sourceKey = `pending-reader:${candidate.sourceId}`;

@@ -10,7 +10,7 @@
 
   // Capture metadata also when the user opens full text before using the popup.
   document.addEventListener('click', event => {
-    if (openingReader || location.pathname !== '/detail') return;
+    if (openingReader || CrowEtd.page(location)?.path !== '/detail') return;
     const button = event.target.closest?.('button');
     if (button && /查看全文/.test(button.textContent)) {
       const metadata = readDetailMetadata();
@@ -20,7 +20,7 @@
     }
   }, true);
 
-  if (location.href?.startsWith('https://etdlib.bnu.edu.cn/') && /^\/read\/pdfindex[^/]*\.jsp$/.test(location.pathname)) {
+  if (CrowEtd.page(location)?.isReader) {
     initializeReader().catch(error => reportError(error));
   }
 
@@ -35,7 +35,12 @@
         return;
       }
 
-      sendResponse({ ok: true, openingReader: location.pathname === '/detail' });
+      const page = CrowEtd.page(location);
+      if (location.protocol !== 'file:' && !page?.isReader && page?.path !== '/detail') {
+        sendResponse({ ok: false, error: '请先打开学位论文详情页或阅读页。' });
+        return;
+      }
+      sendResponse({ ok: true, openingReader: page?.path === '/detail' });
       startWorkflow();
     }
   });
@@ -90,7 +95,7 @@
   async function runWorkflow() {
     try {
       imageBytesCache.clear();
-      if (location.pathname === '/detail') {
+      if (CrowEtd.page(location)?.path === '/detail') {
         await openDetailReader();
         return;
       }
@@ -99,7 +104,8 @@
       reportStatus('开始逐页加载，请勿关闭标签页。');
       const renderedPages = await loadAllPages();
       reportStatus('抓取图像数据中…');
-      const pages = await fetchImages(renderedPages);
+      const settings = await chrome.storage?.local.get(['watermarkUnlocked', 'reduceWatermark']);
+      const pages = await fetchImages(renderedPages, settings?.watermarkUnlocked === true && settings?.reduceWatermark === true);
       reportStatus('正在生成 PDF…');
       await delay(0);
       const pdfBytes = buildPdfFromImages(pages);
@@ -288,24 +294,45 @@
     });
   }
 
-  async function fetchImages(renderedPages) {
+  async function fetchImages(renderedPages, reduceWatermark = false) {
     const pages = [];
-    reportProgress('下载图像', 0, renderedPages.length);
+    const phase = reduceWatermark ? '下载并淡化水印' : '下载图像';
+    reportProgress(phase, 0, renderedPages.length);
     for (let i = 0; i < renderedPages.length; i += 1) {
       const element = renderedPages[i]?.element;
       if (!element) {
         throw new Error(`第 ${renderedPages[i]?.index + 1 || i + 1} 页缺少可导出的内容。`);
       }
-      const data = await getElementBytes(element);
+      let data = await getElementBytes(element);
+      if (reduceWatermark) data = await filterWatermark(data);
       pages.push({
         data,
         width: getElementDimension(element, 'width'),
         height: getElementDimension(element, 'height')
       });
-      reportProgress('下载图像', i + 1, renderedPages.length);
+      reportProgress(phase, i + 1, renderedPages.length);
       if (i % 10 === 0) await delay(0);
     }
     return pages;
+  }
+
+  async function filterWatermark(bytes) {
+    const bitmap = await createImageBitmap(new Blob([bytes]));
+    const canvas = document.createElement('canvas');
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    try {
+      const context = canvas.getContext('2d', { willReadFrequently: true });
+      if (!context) throw new Error('无法创建水印处理画布，请取消淡化水印后重试。');
+      context.drawImage(bitmap, 0, 0);
+      const image = context.getImageData(0, 0, canvas.width, canvas.height);
+      CrowWatermark.filterPixels(image.data);
+      context.putImageData(image, 0, 0);
+      return canvasToBytes(canvas);
+    } finally {
+      bitmap.close();
+      canvas.width = canvas.height = 0;
+    }
   }
 
   async function getElementBytes(element) {
@@ -335,7 +362,7 @@
     if (!src) {
       throw new Error('页面图像地址为空，无法导出。');
     }
-    return new URL(src, document.baseURI).href;
+    return CrowEtd.imageHref(new URL(src, document.baseURI), location);
   }
 
   function getOrCreateImageBytesTask(url) {
@@ -356,6 +383,9 @@
     const response = await fetch(url, { credentials: 'include' });
     if (!response.ok) {
       throw new Error(`无法下载图像：${response.status}`);
+    }
+    if (/^text\/html\b/i.test(response.headers.get('content-type'))) {
+      throw new Error('图像请求返回了网页，请检查登录状态和全文阅读权限后重试。');
     }
     const buffer = await response.arrayBuffer();
     return new Uint8Array(buffer);

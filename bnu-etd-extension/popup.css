@@ -19,7 +19,7 @@ body {
 }
 
 main {
-  padding: 18px;
+  padding: 14px;
 }
 
 .heading-row,
@@ -102,17 +102,23 @@ button:focus-visible {
 }
 
 .description {
-  margin: 10px 0 12px;
+  margin: 6px 0 8px;
   color: #64748b;
   font-size: 12px;
   line-height: 20px;
+}
+
+.library-links {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
 }
 
 .library-link {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 9px 12px;
+  padding: 7px 12px;
   border: 1px solid #dce6f7;
   border-radius: 10px;
   color: #315caa;
@@ -128,15 +134,15 @@ button:focus-visible {
 }
 
 .usage-guide {
-  margin: 12px 0;
-  padding: 12px 14px;
+  margin: 8px 0;
+  padding: 8px 12px;
   border: 1px solid #e5eaf2;
   border-radius: 12px;
   background: #fff;
 }
 
 .usage-guide h2 {
-  margin: 0 0 8px;
+  margin: 0 0 6px;
   color: #334155;
   font-size: 12px;
   font-weight: 600;
@@ -161,7 +167,7 @@ button:focus-visible {
 }
 
 .usage-guide li + li {
-  margin-top: 5px;
+  margin-top: 3px;
 }
 
 .usage-guide li::before {
@@ -176,7 +182,7 @@ button:focus-visible {
 }
 
 .status-block {
-  padding: 14px;
+  padding: 12px;
   border: 1px solid #dce5f4;
   border-radius: 12px;
   background: #fff;
@@ -209,7 +215,7 @@ button:focus-visible {
 
 #start-btn {
   width: 100%;
-  margin-top: 14px;
+  margin-top: 10px;
   padding: 11px 14px;
   border: 1px solid transparent;
   border-radius: 9px;
@@ -241,7 +247,7 @@ button:focus-visible {
 }
 
 .support {
-  margin: 12px 0;
+  margin: 8px 0;
   color: #64748b;
   font-size: 11px;
   line-height: 18px;
@@ -258,7 +264,7 @@ button:focus-visible {
 }
 
 .notice {
-  padding: 11px 13px;
+  padding: 8px 11px;
   border: 1px solid #f0e6d7;
   border-radius: 10px;
   color: #806443;
@@ -287,3 +293,7 @@ button:focus-visible {
     transition: none !important;
   }
 }
+
+.watermark-option { display: flex; align-items: center; gap: 6px; font-size: 13px; line-height: 20px; margin-top: 8px; }
+.watermark-option input { width: auto; margin: 0; }
+.watermark-hint { font-size: 12px; color: #666; line-height: 1.5; margin: 4px 0 0; }

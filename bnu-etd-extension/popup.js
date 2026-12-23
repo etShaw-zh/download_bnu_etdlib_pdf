@@ -4,6 +4,37 @@ const progressBar = document.getElementById('progress-bar');
 
 document.getElementById('current-version').textContent = `v${chrome.runtime.getManifest().version}`;
 
+const watermarkSettings = document.getElementById('watermark-settings');
+let watermarkUnlocked = false;
+let versionClicks = 0;
+let lastVersionClick = 0;
+const settingsReady = (async () => {
+  try {
+    const settings = await chrome.storage.local.get('watermarkUnlocked');
+    watermarkUnlocked = settings.watermarkUnlocked === true;
+    watermarkSettings.hidden = !watermarkUnlocked;
+  } catch {
+    // Stay locked if settings cannot be read.
+  }
+})();
+
+document.getElementById('current-version').addEventListener('click', async () => {
+  await settingsReady;
+  if (watermarkUnlocked) return;
+  const now = Date.now();
+  versionClicks = now - lastVersionClick > 1000 ? 1 : versionClicks + 1;
+  lastVersionClick = now;
+  if (versionClicks < 5) return;
+  versionClicks = 0;
+  try {
+    await chrome.storage.local.set({ watermarkUnlocked: true });
+    watermarkUnlocked = true;
+    watermarkSettings.hidden = false;
+  } catch {
+    updateStatus('无法保存设置，请重试。');
+  }
+});
+
 checkForUpdates();
 
 async function checkForUpdates() {
@@ -72,6 +103,9 @@ startBtn.addEventListener('click', async () => {
     if (!tab?.id) {
       throw new Error('无法找到当前标签页');
     }
+
+    await settingsReady;
+    await chrome.storage.local.set({ reduceWatermark: watermarkUnlocked && document.getElementById('reduce-watermark').checked });
 
     chrome.tabs.sendMessage(
       tab.id,

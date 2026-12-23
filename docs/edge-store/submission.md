@@ -1,10 +1,10 @@
 # Edge 商店提交资料
 
-版本：0.1.3。商店包与 GitHub 开发包分开构建，不支持本地 file:// 阅读器。商店包使用 zh_CN 为默认语言，名称和简短说明由 _locales/zh_CN/messages.json 提供。
+版本：0.1.4。商店包与 GitHub 开发包分开构建，不支持本地 file:// 阅读器。商店包使用 zh_CN 为默认语言，名称和简短说明由 _locales/zh_CN/messages.json 提供。
 
 生成：`python3 scripts/package_edge_store.py`
 
-安装包：`output/edge-store/crow-pdf-edge-0.1.3.zip`（manifest.json 位于 ZIP 根目录）
+安装包：`output/edge-store/crow-pdf-edge-0.1.4.zip`（manifest.json 位于 ZIP 根目录）
 商店 Logo：`output/edge-store/logo-300.png`
 中文介绍：`docs/edge-store/listing-zh-CN.txt`
 隐私政策：`docs/edge-store/privacy-policy.md`
@@ -22,13 +22,14 @@
 - activeTab：用户点击扩展后识别当前论文标签页，并向该页发送导出指令。
 - storage：在浏览器本地会话存储中暂存论文标题、作者及任务状态，衔接详情页和全文阅读器；不使用云同步。
 - https://etdlib.bnu.edu.cn/*：在该网站的详情页提取论文元数据，在支持的阅读器中滚动加载图像并生成本地 PDF。全文加载页和阅读器标签页的 URL 用于任务匹配。
+- `webvpn.bnu.edu.cn` 下的内容脚本仅匹配学位论文服务系统的代理路径，供校外用户在登录后使用同一导出流程。扩展未在 `host_permissions` 中申请 WebVPN 全站权限。
 - https://api.github.com/*：查询本项目公开的最新 Release 信息，提示新版本；不上传论文内容。
 
 未使用远程代码。全部可执行代码随安装包提供。GitHub API 仅返回版本数据，论文网站请求仅用于页面图像。
 
 ## 数据披露说明
 
-扩展处理网站内容，包括论文标题、作者及图像。作者姓名及论文地址仅暂存在本地浏览器会话中；PDF 本地生成。无开发者服务器上传、广告、分析追踪、数据销售或云同步。GitHub 与论文网站会收到完成请求所需的网络信息。
+扩展处理网站内容，包括论文标题、作者及图像。作者姓名及论文地址仅暂存在本地浏览器会话中，PDF 本地生成。无开发者服务器上传、广告、分析追踪、数据销售或云同步。GitHub、论文网站及用户选择的学校 WebVPN 服务会收到完成相应请求所需的网络信息。
 
 数据使用表格应披露网站内容；作者姓名若被表格归类为个人身份信息，也应如实披露其本地处理。按照当前表格的“收集/处理”定义填写，不能因为仅本地处理就默认勾选“未处理任何数据”。
 
@@ -36,9 +37,11 @@
 
 This independent extension exports image-based thesis reader pages from https://etdlib.bnu.edu.cn/ into a local PDF. It is not an official university product and does not bypass authentication or access controls. The thesis service may require an authorized account and/or an eligible network. No test credentials are included; reviewers should not assume that restricted full text is publicly accessible.
 
-Open an accessible thesis detail page, then click the extension action and "开始加载并导出". The extension reads the title and author, clicks "查看全文", and continues exporting in the supported /read/pdfindex*.jsp reader. If the new tab is blocked, manually click "查看全文". Keep the reader tab in the foreground. The overlay shows loading/image-fetch progress; the generated file uses title_author.pdf. Starting directly in the reader is also supported. Existing pages must be refreshed after the extension is installed or updated.
+For off-campus access, click "校外 WebVPN" in the extension popup and sign in to the university's WebVPN. On webvpn.bnu.edu.cn, content scripts match only the path that proxies the thesis service.
 
-The package has no remote executable code and no analytics. Public GitHub release metadata is fetched for update checks. Thesis content and PDF generation remain local. The current build passes 19 automated tests; full end-to-end export requires validation in an authorized live thesis session. If reviewers cannot access the restricted site, an authorized test environment or suitable demonstration may be required before certification.
+Open an accessible thesis detail page, then click the extension action and "开始加载并导出". The extension reads the title and author, clicks "查看全文", and continues exporting in the supported /read/pdfindex*.jsp reader. If the new tab is blocked, manually click "查看全文". Keep the reader tab in the foreground. The overlay shows loading and image retrieval progress. The generated file uses title_author.pdf. Starting directly in the reader is also supported. Existing pages must be refreshed after the extension is installed or updated.
+
+The package has no remote executable code and no analytics. Public GitHub release metadata is fetched for update checks. Thesis content is processed and the PDF is generated locally. Full end-to-end export requires validation in an authorized live thesis session. If reviewers cannot access the restricted site, an authorized test environment or suitable demonstration may be required before certification.
 
 ## 官方依据
 

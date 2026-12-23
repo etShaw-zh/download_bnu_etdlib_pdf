@@ -19,9 +19,14 @@
           </div>
         </div>
         <p class="description">北师大学位论文，一键导出为 PDF。</p>
-        <a class="library-link" href="https://etdlib.bnu.edu.cn/home" target="_blank" rel="noopener noreferrer">
-          <span>✈️ 学位论文服务系统</span><span aria-hidden="true">↗</span>
-        </a>
+        <nav class="library-links" aria-label="学位论文服务系统">
+          <a class="library-link" href="https://etdlib.bnu.edu.cn/home" target="_blank" rel="noopener noreferrer">
+            <span>校内直连</span><span aria-hidden="true">↗</span>
+          </a>
+          <a class="library-link" href="https://webvpn.bnu.edu.cn/https/77726476706e69737468656265737421f5e345902e322652701dc7a99c406d36e9/home" target="_blank" rel="noopener noreferrer">
+            <span>校外 WebVPN</span><span aria-hidden="true">↗</span>
+          </a>
+        </nav>
         <section class="usage-guide" aria-labelledby="usage-title">
           <h2 id="usage-title">使用方法</h2>
           <ol>
@@ -35,6 +40,10 @@
         <p id="status" role="status">等待启动…</p>
         <div class="progress">
           <div id="progress-bar"></div>
+        </div>
+        <div id="watermark-settings" hidden>
+        <label class="watermark-option"><input id="reduce-watermark" type="checkbox"> 淡化浅灰水印</label>
+        <p class="watermark-hint">可能影响浅灰图表、细线和照片；需要保留时请取消勾选。</p>
         </div>
         <button id="start-btn" type="button">开始加载并导出</button>
       </section>
